@@ -12,7 +12,8 @@ public class Reporting {
     public static void main(String[] args) throws InterruptedException {
         getInstance(DriverManagerType.CHROME).setup();
         WebDriver driver = new ChromeDriver();
-        driver.manage().window().maximize();
+        try {
+            driver.manage().window().maximize();
         driver.get("https://www.ndtv.com/");
         driver.findElement(By.xpath("//a[@id='h_sub_menu']")).click();
         driver.findElement(By.xpath("//a[text()='WEATHER']")).click();
@@ -29,7 +30,9 @@ public class Reporting {
 
         driver.findElement(By.xpath("//input[@id='Pune']")).click();
         driver.findElement(By.xpath("//div[text()='Pune']")).click();
-        driver.quit();
+        } finally {
+            driver.quit();
+        }
     }
 
 }
