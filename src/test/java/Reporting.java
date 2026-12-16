@@ -1,38 +1,41 @@
-
 import io.github.bonigarcia.wdm.config.DriverManagerType;
 import org.openqa.selenium.By;
 import org.openqa.selenium.WebDriver;
+import org.openqa.selenium.WebElement;
 import org.openqa.selenium.chrome.ChromeDriver;
-
-import java.util.concurrent.TimeUnit;
-
+import org.openqa.selenium.support.ui.ExpectedConditions;
+import org.openqa.selenium.support.ui.WebDriverWait;
+import java.time.Duration;
 import static io.github.bonigarcia.wdm.WebDriverManager.getInstance;
 
 public class Reporting {
-    public static void main(String[] args) throws InterruptedException {
+    public static void main(String[] args) {
+        String city = args.length == 0 ? "Pune" : args[0].trim();
+        if (city.isEmpty() || city.length() > 80) {
+            throw new IllegalArgumentException("Provide a nonempty city name (max 80 characters)");
+        }
         getInstance(DriverManagerType.CHROME).setup();
         WebDriver driver = new ChromeDriver();
         try {
             driver.manage().window().maximize();
-        driver.get("https://www.ndtv.com/");
-        driver.findElement(By.xpath("//a[@id='h_sub_menu']")).click();
-        driver.findElement(By.xpath("//a[text()='WEATHER']")).click();
-        driver.findElement(By.xpath("//div[@class='searchContainer']/input[@id='searchBox']")).click();
-        driver.manage().timeouts().implicitlyWait(5, TimeUnit.SECONDS);
-
-        driver.findElement(By.xpath("//input[@class='searchBox']")).sendKeys("P");
-
-        driver.findElement(By.xpath("//input[@class='searchBox']")).sendKeys("u");
-
-        driver.findElement(By.xpath("//input[@class='searchBox']")).sendKeys("n");
-
-        driver.findElement(By.xpath("//input[@class='searchBox']")).sendKeys("e");
-
-        driver.findElement(By.xpath("//input[@id='Pune']")).click();
-        driver.findElement(By.xpath("//div[text()='Pune']")).click();
+            WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(15));
+            driver.get("https://www.ndtv.com/");
+            wait.until(ExpectedConditions.elementToBeClickable(By.id("h_sub_menu"))).click();
+            wait.until(ExpectedConditions.elementToBeClickable(By.linkText("WEATHER"))).click();
+            WebElement search = wait.until(ExpectedConditions.elementToBeClickable(By.id("searchBox")));
+            search.clear();
+            search.sendKeys(city);
+            wait.until(ExpectedConditions.elementToBeClickable(By.id(city))).click();
+            // Match visible city text without interpolating the input into XPath.
+            WebElement result = wait.until(d -> d.findElements(By.tagName("div")).stream()
+                    .filter(el -> el.isDisplayed() && el.getText().trim().equals(city))
+                    .findFirst().orElse(null));
+            if (!result.getText().trim().equals(city)) {
+                throw new AssertionError("Selected weather city did not match " + city);
+            }
+            result.click();
         } finally {
             driver.quit();
         }
     }
-
 }
