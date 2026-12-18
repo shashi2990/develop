@@ -9,11 +9,16 @@ import java.time.Duration;
 import static io.github.bonigarcia.wdm.WebDriverManager.getInstance;
 
 public class Reporting {
-    public static void main(String[] args) {
+    static String searchCity(String[] args) {
         String city = args.length == 0 ? "Pune" : args[0].trim();
         if (city.isEmpty() || city.length() > 80) {
             throw new IllegalArgumentException("Provide a nonempty city name (max 80 characters)");
         }
+        return city;
+    }
+
+    public static void main(String[] args) {
+        String city = searchCity(args);
         getInstance(DriverManagerType.CHROME).setup();
         WebDriver driver = new ChromeDriver();
         try {
