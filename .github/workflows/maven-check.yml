@@ -1,19 +1,46 @@
-name: Java compile check
+name: Java compile and unit tests
 on:
   pull_request:
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
-  compile:
+  test:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '11'
-      - run: mvn -B -DskipTests test-compile
+      - name: Compile and execute offline unit tests
+        id: tests
+        run: mvn -B clean test
+      - name: Collect Surefire XML
+        if: always()
+        run: |
+          mkdir -p ci-results
+          if [ -d target/surefire-reports ]; then
+            find target/surefire-reports -name 'TEST-*.xml' -exec cp {} ci-results/ \;
+          fi
+      - name: Publish CI report
+        if: always()
+        run: >-
+          python ci/report_results.py --scope "Java Maven build and weather input unit tests; no visit to external weather website"
+          --check "Maven build and tests=${{ steps.tests.outcome }}"
+          --junit "ci-results/TEST-*.xml"
+      - name: Upload CI results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ci-results
+          path: |
+            ci-results/
+          if-no-files-found: warn
+          retention-days: 14
